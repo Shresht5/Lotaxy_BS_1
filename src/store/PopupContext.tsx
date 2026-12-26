@@ -45,7 +45,7 @@ export function PopupProvider({ children }: { children: React.ReactNode }) {
       {popup && (
         <div
           onClick={closePopup}
-          className="absolute inset-0 z-100 flex justify-center bg-[var(--colour-back-2)]/10 p-4 backdrop-blur-xs"
+          className="absolute inset-0 z-55 flex justify-center bg-[var(--colour-back-2)]/10 p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}

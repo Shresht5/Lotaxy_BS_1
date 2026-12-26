@@ -9,6 +9,10 @@
   --colour-black: #111111;
   --colour-purple: #aa00ff;
   --colour-red: #ff0011;
+
+  --t-1: 20px;
+  --t-2: 16px;
+  --t-3: 12px;
 }
 
 @media (prefers-color-scheme: dark) {

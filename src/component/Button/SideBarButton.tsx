@@ -22,9 +22,7 @@ export const SidebarButton = ({
       onClick={onClick}
       className={`flex shrink-0 items-center rounded-md cursor-pointer  text-left text-xs font-medium transition-all ${className} ${
         isActive
-          ? `text-[var(--colour-purple)] ${
-              glow ? "drop-shadow-[0_0_6px_var(--colour-purple)]" : ""
-            }`
+          ? `text-[var(--colour-purple)] `
           : "text-[var(--colour-front-2)] hover:text-[var(--colour-front-1)]"
       }`}
     >

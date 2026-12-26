@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useToast } from "../store/ToastContext";
 import { usePopup } from "../store/PopupContext";
-import { Updates } from "./popup/Update";
+import { Updates } from "./tabs/Update";
 
 interface PortalProps {
   onNavigate?: (screenName: string, subScreenName?: string) => void;
