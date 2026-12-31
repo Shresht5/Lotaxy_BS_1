@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS employees (
     phone_number TEXT,
     date_of_birth TEXT,
     gender TEXT,
+    discription TEXT,
     hire_date TEXT NOT NULL,
     department TEXT,
     designation TEXT,

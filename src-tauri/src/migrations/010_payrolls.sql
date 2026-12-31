@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS payrolls (
     leave_deduction REAL DEFAULT 0.0,
     total_deductions REAL NOT NULL DEFAULT 0.0,
     net_salary REAL NOT NULL,
-    payment_done INTEGER DEFAULT 0, -- 0 = False, 1 = True
+    payment_done BOOLEAN NOT NULL DEFAULT 1, -- 0 (false) = Unpaid, 1 (true) = Paid
     payment_date TEXT,
     status TEXT DEFAULT 'Draft',
     remarks TEXT,

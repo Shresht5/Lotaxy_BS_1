@@ -1,52 +1,66 @@
-import { useEffect } from "react";
+import React from "react";
 import { Portal } from "../screens/Portal";
 import { Contacts } from "../screens/client/Contacts";
+import { Payments } from "../screens/buying/Payments";
+import { Attendances } from "../screens/people/Attendance";
+import { Billings } from "../screens/orders/Billings";
+import { Employees } from "../screens/people/Employee";
+import { Jobs } from "../screens/making/Jobs";
+import { PartyFollowups } from "../screens/client/PartyFollowups";
+import { Payrolls } from "../screens/people/Payrolls";
+import { Products } from "../screens/making/Products";
+import { StockLedgers } from "../screens/making/StockLedgers";
 
-interface ScreenContentProps {
+export interface ScreenContentProps {
   activeScreen: string;
   activeSubScreen: string;
   onNavigate: (screenName: string, subScreenName?: string) => void;
 }
+
+const SCREEN_REGISTRY: Record<
+  string,
+  React.ComponentType<ScreenContentProps>
+> = {
+  Portal: ({ onNavigate }) => <Portal onNavigate={onNavigate} />,
+  "Ledger/Accounts": Payments,
+  "Client/Contacts": Contacts,
+  "Client/FollowUp": PartyFollowups,
+  "Stocks/Products": Products,
+  "Stocks/StockLog": StockLedgers,
+  "People/Presence": Attendances,
+  "People/Employee": Employees,
+  "People/Payrolls": Payrolls,
+  "Orders/Estimate": Billings,
+  "Making/WorkOrdr": Jobs,
+};
+
+const PlaceholderScreen = ({
+  activeScreen,
+  activeSubScreen,
+}: Pick<ScreenContentProps, "activeScreen" | "activeSubScreen">) => (
+  <div className="rounded-lg border border-[var(--colour-back-2)] p-6 text-xs">
+    {activeScreen} {activeSubScreen && `/ ${activeSubScreen}`}
+  </div>
+);
 
 export const ScreenContent = ({
   activeScreen,
   activeSubScreen,
   onNavigate,
 }: ScreenContentProps) => {
-  const renderScreen = () => {
-    switch (activeScreen) {
-      case "Portal":
-        return <Portal onNavigate={onNavigate} />;
+  const routeKey = activeSubScreen
+    ? `${activeScreen}/${activeSubScreen}`
+    : activeScreen;
 
-      case "Client":
-        switch (activeSubScreen) {
-          case "Contacts":
-            return (
-              <Contacts
-                onNavigate={onNavigate}
-                activeScreen={activeScreen}
-                activeSubScreen={activeSubScreen}
-              />
-            );
-          default:
-            return (
-              <div className="rounded-lg border border-[var(--colour-back-2)] p-6 text-xs">
-                Client / {activeSubScreen}
-              </div>
-            );
-        }
-      default:
-        return (
-          <div className="rounded-lg border border-[var(--colour-back-2)] p-6 text-xs">
-            {activeScreen} {activeSubScreen && `/ ${activeSubScreen}`}
-          </div>
-        );
-    }
-  };
+  const ActiveComponent = SCREEN_REGISTRY[routeKey] || PlaceholderScreen;
 
   return (
     <main className="h-[calc(100vh-36px)] w-full flex-1 overflow-y-auto p-4">
-      {renderScreen()}
+      <ActiveComponent
+        activeScreen={activeScreen}
+        activeSubScreen={activeSubScreen}
+        onNavigate={onNavigate}
+      />
     </main>
   );
 };

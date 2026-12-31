@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS stockledger (
-    ledger_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    stockledger_id INTEGER PRIMARY KEY AUTOINCREMENT,
     transaction_number TEXT UNIQUE NOT NULL,
     product_id INTEGER,
     warehouse TEXT,

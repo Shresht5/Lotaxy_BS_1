@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS attendance (
     check_out TEXT,
     overtime_hours REAL DEFAULT 0.0,
     status TEXT NOT NULL DEFAULT 'Present',
-    is_late INTEGER DEFAULT 0, -- 0 = False, 1 = True
+    is_late BOOLEAN NOT NULL DEFAULT 0, -- 0 = False, 1 = True
     remarks TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,

@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS parties (
     phone TEXT,
     email TEXT,
     billing_address TEXT,
-    credit_limit REAL DEFAULT 0.0,
+    discription TEXT,
+    credit REAL DEFAULT 0.0, -- party need to pay
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );

@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS partiesfu (
     followup_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    party_name TEXT NOT NULL,
     party_id INTEGER,
     activity_type TEXT NOT NULL,
     subject TEXT NOT NULL,
