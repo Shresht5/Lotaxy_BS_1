@@ -1,16 +1,4 @@
 import { getDb } from "./db";
-import {
-  Attendance,
-  Billing,
-  Employee,
-  Job,
-  Party,
-  PartyFollowup,
-  Payment,
-  Payroll,
-  Product,
-  StockLedger,
-} from "../../global/type/sql";
 
 const MAX_LIMIT = 20;
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { SCREEN_DATA } from "../global/screens";
 import { ScreenGroup } from "../global/type";
 import { ScreenContent } from "./ScreenContent";

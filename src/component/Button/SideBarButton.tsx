@@ -14,7 +14,6 @@ export const SidebarButton = ({
   icon,
   isActive,
   onClick,
-  glow = false,
   className = "h-9 px-2.5",
 }: SidebarButtonProps) => {
   return (

@@ -3,7 +3,7 @@ import { Payment } from "../../global/type/sql";
 import { searchTable } from "../../utils/sql/select";
 import { usePopup } from "../../store/PopupContext";
 import { ScreenHeader } from "../../component/ScreenHeader";
-import { PaymentForm, PaymentInfo } from "../../screens/tabs/forms/PaymentForm";
+import { PaymentForm, PaymentInfo } from "../tabs/forms/PaymentForm";
 import { PaginationFooter } from "../../component/PaginationFooter";
 
 const PAGE_SIZE = 20;

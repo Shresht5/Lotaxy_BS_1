@@ -1,4 +1,3 @@
-import React from "react";
 import { ScreenGroup } from "../../global/type";
 import {
   SCREEN_DATA,

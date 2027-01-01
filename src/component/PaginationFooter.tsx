@@ -1,5 +1,3 @@
-import React from "react";
-
 interface PaginationFooterProps {
   page: number;
   pageSize?: number;

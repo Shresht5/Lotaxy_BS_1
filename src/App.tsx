@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { Titlebar } from "./component/Bar/TitleMain";
 import { Screens } from "./component/Screens";

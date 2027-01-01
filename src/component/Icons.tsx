@@ -1,5 +1,3 @@
-import React from "react";
-
 export const IconSprout = () => {
   return (
     <svg viewBox="0 0 640 640" fill="currentColor" className="w-3.5 h-3.5">

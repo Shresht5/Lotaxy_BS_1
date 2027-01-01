@@ -1,7 +1,6 @@
-import React, { ReactNode, useEffect } from "react";
+import { ReactNode } from "react";
 
 export const ScreenHeader = ({
-  onNavigate,
   activeScreen,
   activeSubScreen,
   children,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useToast } from "../../store/ToastContext";
 
 type ChangeType = "Feature" | "Fix" | "UI";
