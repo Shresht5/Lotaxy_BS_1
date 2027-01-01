@@ -1,16 +1,16 @@
 import React from "react";
-import { Portal } from "../screens/Portal";
-import { Contacts } from "../screens/client/Contacts";
-import { Payments } from "../screens/ledger/Payments";
-import { Attendances } from "../screens/people/Attendance";
-import { Billings } from "../screens/orders/Billings";
-import { Employees } from "../screens/people/Employee";
-import { Jobs } from "../screens/making/Jobs";
-import { PartyFollowups } from "../screens/client/PartyFollowups";
-import { Payrolls } from "../screens/people/Payrolls";
-import { Products } from "../screens/stocks/Products";
-import { StockLedgers } from "../screens/stocks/StockLedgers";
-import { Settings } from "../screens/Settings";
+import { Portal } from "../../screens/Portal";
+import { Contacts } from "../../screens/client/Contacts";
+import { Payments } from "../../screens/ledger/Payments";
+import { Attendances } from "../../screens/people/Attendance";
+import { Billings } from "../../screens/orders/Billings";
+import { Employees } from "../../screens/people/Employee";
+import { Jobs } from "../../screens/making/Jobs";
+import { PartyFollowups } from "../../screens/client/PartyFollowups";
+import { Payrolls } from "../../screens/people/Payrolls";
+import { Products } from "../../screens/stocks/Products";
+import { StockLedgers } from "../../screens/stocks/StockLedgers";
+import { Settings } from "../../screens/Settings";
 
 export interface ScreenContentProps {
   activeScreen: string;

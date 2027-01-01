@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DynamicForm } from "../../../component/Dynamic/DynamicForm";
 import { DynamicInfo } from "../../../component/Dynamic/DynamicInfo";
 import { withInitialValues } from "../../../component/WithInitialValues";
-import { FormSchema } from "../../../global/type";
+import { FormSchema, SelectOption } from "../../../global/type";
 import { Payment } from "../../../global/type/sql";
+import {
+  searchEntityOptions,
+  resolveEntityOption,
+} from "../../../utils/sql/entitySearch";
 import { insertPayment } from "../../../utils/sql/insert";
 import { updatePayment } from "../../../utils/sql/update";
 import { deletePayment } from "../../../utils/sql/delete";
@@ -80,10 +84,11 @@ export const paymentFormSchema: FormSchema<PaymentSchemaValues> = {
     ],
   },
   party_id: {
-    label: "Party ID",
-    type: "number",
+    label: "Party (Search ID or Name)",
+    type: "search-select",
     inline: true,
-    placeholder: "Enter Party ID",
+    placeholder: "Type party ID or name...",
+    onSearch: (q) => searchEntityOptions("parties", q),
   },
   party_account: {
     label: "Party Account / UPI",
@@ -132,18 +137,34 @@ export function PaymentForm({
   onSaved: () => void;
 }) {
   const isEditMode = Boolean(initialData?.payment_id);
+  const [initialPartyOpt, setInitialPartyOpt] = useState<SelectOption[]>([]);
 
-  // Convert boolean direction to string so types match PaymentSchemaValues
+  useEffect(() => {
+    resolveEntityOption("parties", initialData?.party_id).then(
+      setInitialPartyOpt,
+    );
+  }, [initialData?.party_id]);
+
+  // Convert boolean direction to string & merge resolved party label
   const schema = useMemo(() => {
+    const baseWithPartyOpt: FormSchema<PaymentSchemaValues> = {
+      ...paymentFormSchema,
+      party_id: {
+        ...paymentFormSchema.party_id!,
+        options: initialPartyOpt,
+      },
+    };
+
     const normalizedInitial = initialData
       ? { ...initialData, direction: String(Boolean(initialData.direction)) }
       : null;
-    return withInitialValues(paymentFormSchema, normalizedInitial);
-  }, [initialData]);
+
+    return withInitialValues(baseWithPartyOpt, normalizedInitial);
+  }, [initialData, initialPartyOpt]);
 
   return (
     <DynamicForm
-      key={initialData?.payment_id ?? "new"}
+      key={`${initialData?.payment_id ?? "new"}-${initialPartyOpt.length}`}
       schema={schema}
       submitLabel={isEditMode ? "Update Payment" : "Save Payment"}
       onSubmit={async (values) => {
@@ -174,6 +195,23 @@ export function PaymentInfo({
   onEdit: () => void;
   onDeleted: () => void;
 }) {
+  const [partyOpt, setPartyOpt] = useState<SelectOption[]>([]);
+
+  useEffect(() => {
+    resolveEntityOption("parties", data.party_id).then(setPartyOpt);
+  }, [data.party_id]);
+
+  const infoSchema = useMemo(
+    () => ({
+      ...paymentFormSchema,
+      party_id: {
+        ...paymentFormSchema.party_id!,
+        options: partyOpt,
+      },
+    }),
+    [partyOpt],
+  );
+
   // Normalize SQLite boolean/0-1 direction to "true" | "false" so select option label resolves
   const normalizedData = useMemo(
     () => ({
@@ -186,7 +224,7 @@ export function PaymentInfo({
   return (
     <DynamicInfo
       key={data.payment_id}
-      schema={paymentFormSchema}
+      schema={infoSchema}
       data={normalizedData}
       onEdit={onEdit}
       onDelete={async () => {

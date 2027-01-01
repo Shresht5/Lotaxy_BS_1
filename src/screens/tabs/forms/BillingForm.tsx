@@ -143,8 +143,9 @@ export const billingFormSchema: FormSchema<BillingFormValues> = {
     type: "textarea",
     inline: false,
     rows: 3,
-    defaultValue: "[]",
-    placeholder: '[{"name": "Item 1", "qty": 1, "rate": 1000, "tax": 18}]',
+    defaultValue: "",
+    placeholder:
+      '[{"code": "919399","discription":"UIUX design of 5 pages", "qty": 1, "rate": 1000, "tax": 18, "discount":200,:"amount":800}]',
   },
   notes: {
     label: "Notes",

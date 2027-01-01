@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { exportDatabaseToCsv } from "../../utils/sql/exportCSV";
+import { useToast } from "../../store/ToastContext";
 
 export function ExportCSVButton() {
   const [exporting, setExporting] = useState(false);
+  const { addToast } = useToast();
 
   const handleExport = async () => {
     setExporting(true);
     try {
       const { folderPath, exportedTables } = await exportDatabaseToCsv();
       const totalRows = exportedTables.reduce((sum, t) => sum + t.count, 0);
-      alert(
+      addToast(
         `Exported ${totalRows} records across ${exportedTables.length} CSV files to:\n${folderPath}`,
       );
     } catch (err) {
       console.error("CSV Export failed:", err);
-      alert("Failed to export database to CSV.");
+      addToast("Failed to export database to CSV.");
     } finally {
       setExporting(false);
     }

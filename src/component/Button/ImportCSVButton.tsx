@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { importCsvFilesToDatabase } from "../../utils/sql/importCSV";
+import { useToast } from "../../store/ToastContext";
 
 export function ImportCSVButton({ onImported }: { onImported?: () => void }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [importing, setImporting] = useState(false);
+  const { addToast } = useToast();
 
   const handleFilesSelected = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -15,13 +17,13 @@ export function ImportCSVButton({ onImported }: { onImported?: () => void }) {
     try {
       const { importedTables } = await importCsvFilesToDatabase(files);
       const totalRows = importedTables.reduce((sum, t) => sum + t.count, 0);
-      alert(
+      addToast(
         `Restored ${totalRows} records across ${importedTables.length} table(s).`,
       );
       onImported?.();
     } catch (err: any) {
       console.error("CSV Import failed:", err);
-      alert(err?.message || "Failed to import CSV files.");
+      addToast("Failed to import CSV files.");
     } finally {
       setImporting(false);
       e.target.value = ""; // Reset input so the same files can be re-selected if needed

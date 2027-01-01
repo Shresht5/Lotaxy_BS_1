@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { FormSchema, FieldConfig } from "../../global/type";
+import { SearchSelectInput } from "./SearchSelectInput";
 
 interface DynamicFormProps<T extends Record<string, any>> {
   schema: FormSchema<T>;
@@ -60,7 +61,10 @@ export function DynamicForm<T extends Record<string, any>>({
   };
 
   return (
-    <form onSubmit={handleFormSubmit} className="space-y-4">
+    <form
+      onSubmit={handleFormSubmit}
+      className="space-y-4 text-[var(--colour-front-1)]"
+    >
       {/* 12-column responsive grid: inline fields take 6 cols (2 per row), full-width take 12 cols */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         {Object.entries(schema).map(([key, config]) => {
@@ -72,15 +76,15 @@ export function DynamicForm<T extends Record<string, any>>({
           const colSpanClass = isFullWidth ? "md:col-span-12" : "md:col-span-6";
 
           const baseInputClass =
-            "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none";
+            "w-full rounded-md border border-[var(--colour-back-2)] bg-[var(--colour-back-1)] px-3 py-2 text-sm text-[var(--colour-front-1)] placeholder:text-[var(--colour-front-2)] transition focus:border-[var(--colour-purple)] focus:outline-none";
 
           return (
             <div key={key} className={`${colSpanClass} flex flex-col gap-1`}>
               {config.type !== "boolean" && (
-                <label className="text-xs font-medium text-gray-700">
+                <label className="text-[length:var(--t-3)] font-medium text-[var(--colour-front-2)]">
                   {config.label}
                   {config.required && (
-                    <span className="text-red-500 ml-0.5">*</span>
+                    <span className="text-[var(--colour-red)] ml-0.5">*</span>
                   )}
                 </label>
               )}
@@ -93,6 +97,13 @@ export function DynamicForm<T extends Record<string, any>>({
                   value={formData[key] ?? ""}
                   onChange={(e) => handleChange(key, e.target.value, config)}
                   className={baseInputClass}
+                />
+              ) : config.type === "search-select" ? (
+                <SearchSelectInput
+                  value={formData[key]}
+                  config={config}
+                  baseInputClass={baseInputClass}
+                  onChange={(val) => handleChange(key, val, config)}
                 />
               ) : config.type === "select" ? (
                 <select
@@ -109,14 +120,14 @@ export function DynamicForm<T extends Record<string, any>>({
                   ))}
                 </select>
               ) : config.type === "boolean" ? (
-                <label className="flex items-center gap-2 pt-2 cursor-pointer text-sm text-gray-700">
+                <label className="flex items-center gap-2 pt-2 cursor-pointer text-sm text-[var(--colour-front-1)]">
                   <input
                     type="checkbox"
                     checked={Boolean(formData[key])}
                     onChange={(e) =>
                       handleChange(key, e.target.checked, config)
                     }
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                    className="h-4 w-4 rounded border-[var(--colour-back-2)] accent-[var(--colour-purple)] cursor-pointer"
                   />
                   {config.label}
                 </label>
@@ -149,7 +160,7 @@ export function DynamicForm<T extends Record<string, any>>({
         <button
           type="submit"
           disabled={loading}
-          className="rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          className="cursor-pointer rounded-md bg-[var(--colour-purple)] px-5 py-2 text-sm font-medium text-[var(--colour-white)] transition hover:opacity-90 disabled:opacity-50"
         >
           {loading ? "Saving..." : submitLabel}
         </button>

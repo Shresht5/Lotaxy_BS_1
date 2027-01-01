@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Attendance } from "../../global/type/sql";
 import { searchTable } from "../../utils/sql/select";
 import { usePopup } from "../../store/PopupContext";
-import { ScreenHeader } from "../../component/ScreenHeader";
+import { ScreenHeader } from "../../component/Screen/ScreenHeader";
 import {
   AttendanceForm,
   AttendanceInfo,

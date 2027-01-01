@@ -9,7 +9,7 @@ import {
 } from "../../src/global/type/sql";
 import { searchTable } from "../utils/sql/select";
 import { usePopup } from "../store/PopupContext";
-import { ScreenHeader } from "../component/ScreenHeader";
+import { ScreenHeader } from "../component/Screen/ScreenHeader";
 import { BillingForm, BillingInfo } from "../screens/tabs/forms/BillingForm";
 import { PaymentForm } from "../screens/tabs/forms/PaymentForm";
 import { PartyForm } from "../screens/tabs/forms/PartyForm";

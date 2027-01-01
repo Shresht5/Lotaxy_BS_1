@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DynamicForm } from "../../../component/Dynamic/DynamicForm";
 import { DynamicInfo } from "../../../component/Dynamic/DynamicInfo";
 import { withInitialValues } from "../../../component/WithInitialValues";
-import { FormSchema } from "../../../global/type";
+import { FormSchema, SelectOption } from "../../../global/type";
 import { Attendance } from "../../../global/type/sql";
+import {
+  searchEntityOptions,
+  resolveEntityOption,
+} from "../../../utils/sql/entitySearch";
 import { insertAttendance } from "../../../utils/sql/insert";
 import { updateAttendance } from "../../../utils/sql/update";
 import { deleteAttendance } from "../../../utils/sql/delete";
@@ -15,12 +19,12 @@ type AttendanceFormValues = Omit<
 
 export const attendanceFormSchema: FormSchema<AttendanceFormValues> = {
   employee_id: {
-    label: "Employee ID",
-    type: "number",
+    label: "Employee (Search ID or Name)",
+    type: "search-select",
     inline: true,
-    decimal: false,
     required: true,
-    placeholder: "Enter Employee ID",
+    placeholder: "Type employee ID or name...",
+    onSearch: (q) => searchEntityOptions("employees", q),
   },
   attendance_date: {
     label: "Attendance Date",
@@ -86,9 +90,24 @@ export function AttendanceForm({
   onSaved: () => void;
 }) {
   const isEditMode = Boolean(initialData?.attendance_id);
+  const [employeeOpt, setEmployeeOpt] = useState<SelectOption[]>([]);
 
-  // Normalize SQLite integer booleans (0 / 1) to strict boolean for the checkbox
+  useEffect(() => {
+    resolveEntityOption("employees", initialData?.employee_id).then(
+      setEmployeeOpt,
+    );
+  }, [initialData?.employee_id]);
+
+  // Normalize SQLite integer booleans (0 / 1) & merge resolved employee label
   const schema = useMemo(() => {
+    const baseWithOpt: FormSchema<AttendanceFormValues> = {
+      ...attendanceFormSchema,
+      employee_id: {
+        ...attendanceFormSchema.employee_id!,
+        options: employeeOpt,
+      },
+    };
+
     const normalizedInitial = initialData
       ? {
           ...initialData,
@@ -96,12 +115,12 @@ export function AttendanceForm({
         }
       : null;
 
-    return withInitialValues(attendanceFormSchema, normalizedInitial);
-  }, [initialData]);
+    return withInitialValues(baseWithOpt, normalizedInitial);
+  }, [initialData, employeeOpt]);
 
   return (
     <DynamicForm
-      key={initialData?.attendance_id ?? "new"}
+      key={`${initialData?.attendance_id ?? "new"}-${employeeOpt.length}`}
       schema={schema}
       submitLabel={isEditMode ? "Update Attendance" : "Mark Attendance"}
       onSubmit={async (values) => {
@@ -134,6 +153,23 @@ export function AttendanceInfo({
   onEdit: () => void;
   onDeleted: () => void;
 }) {
+  const [employeeOpt, setEmployeeOpt] = useState<SelectOption[]>([]);
+
+  useEffect(() => {
+    resolveEntityOption("employees", data.employee_id).then(setEmployeeOpt);
+  }, [data.employee_id]);
+
+  const infoSchema = useMemo(
+    () => ({
+      ...attendanceFormSchema,
+      employee_id: {
+        ...attendanceFormSchema.employee_id!,
+        options: employeeOpt,
+      },
+    }),
+    [employeeOpt],
+  );
+
   // Normalize SQLite integer booleans (0 / 1) for clean Yes/No badge rendering
   const normalizedData = useMemo(
     () => ({
@@ -146,7 +182,7 @@ export function AttendanceInfo({
   return (
     <DynamicInfo
       key={data.attendance_id}
-      schema={attendanceFormSchema}
+      schema={infoSchema}
       data={normalizedData}
       onEdit={onEdit}
       onDelete={async () => {

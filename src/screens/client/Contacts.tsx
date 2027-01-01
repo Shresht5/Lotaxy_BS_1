@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Party } from "../../global/type/sql";
 import { searchTable } from "../../utils/sql/select";
 import { usePopup } from "../../store/PopupContext";
-import { ScreenHeader } from "../../component/ScreenHeader";
+import { ScreenHeader } from "../../component/Screen/ScreenHeader";
 import { PartyForm, PartyInfo } from "../../screens/tabs/forms/PartyForm";
 import { PaginationFooter } from "../../component/PaginationFooter";
 

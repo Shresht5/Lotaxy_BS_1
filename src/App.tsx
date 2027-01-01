@@ -1,6 +1,6 @@
 import "./App.css";
 import { Titlebar } from "./component/Bar/TitleMain";
-import { Screens } from "./component/Screens";
+import { Screens } from "./component/Screen/Screens";
 import { Store } from "./store/store";
 
 function App() {
@@ -10,7 +10,6 @@ function App() {
       <div className="flex flex-1 relative">
         <Store>
           <Screens />
-          {/* add screen history ,in utils*/}
         </Store>
       </div>
     </div>

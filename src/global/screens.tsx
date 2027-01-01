@@ -73,7 +73,7 @@ export const SCREEN_DATA: ScreenGroup[] = [
   },
   {
     name: "Making",
-    subScreens: ["Material", "Planning", "WorkOrdr", "QualityC"],
+    subScreens: ["WorkOrdr", "Material", "Planning", "QualityC"],
   },
   {
     name: "Report",

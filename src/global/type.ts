@@ -2,6 +2,7 @@ export interface ScreenGroup {
   name: string;
   subScreens: string[];
 }
+
 export type FieldType =
   | "text"
   | "number"
@@ -9,7 +10,13 @@ export type FieldType =
   | "select"
   | "date"
   | "datetime-local"
-  | "boolean";
+  | "boolean"
+  | "search-select";
+
+export interface SelectOption {
+  label: string;
+  value: string | number;
+}
 
 export interface FieldConfig {
   label: string;
@@ -19,8 +26,9 @@ export interface FieldConfig {
   required?: boolean;
   placeholder?: string;
   defaultValue?: any;
-  options?: { label: string; value: string | number }[]; // For 'select'
+  options?: SelectOption[]; // For 'select' and 'search-select'
   rows?: number; // For 'textarea'
+  onSearch?: (query: string) => Promise<SelectOption[]>;
 }
 
 export type FormSchema<T> = {

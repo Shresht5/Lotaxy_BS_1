@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { SCREEN_DATA } from "../global/screens";
-import { ScreenGroup } from "../global/type";
+import { SCREEN_DATA } from "../../global/screens";
+import { ScreenGroup } from "../../global/type";
 import { ScreenContent } from "./ScreenContent";
-import { Sidebar } from "./Bar/SideBar";
-import { recordScreenVisit } from "../utils/screenHistory";
+import { Sidebar } from "../Bar/SideBar";
+import { recordScreenVisit } from "../../utils/screenHistory";
+import { useAutoBackup } from "../../utils/sql/useAutoBackup";
 
 export const Screens = () => {
+  useAutoBackup();
+
   const [activeScreen, setActiveScreen] = useState<string>("Portal");
   const [activeSubScreen, setActiveSubScreen] = useState<string>("");
 

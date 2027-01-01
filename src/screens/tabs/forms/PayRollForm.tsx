@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DynamicForm } from "../../../component/Dynamic/DynamicForm";
 import { DynamicInfo } from "../../../component/Dynamic/DynamicInfo";
 import { withInitialValues } from "../../../component/WithInitialValues";
-import { FormSchema } from "../../../global/type";
+import { FormSchema, SelectOption } from "../../../global/type";
 import { Payroll } from "../../../global/type/sql";
+import {
+  searchEntityOptions,
+  resolveEntityOption,
+} from "../../../utils/sql/entitySearch";
 import { insertPayroll } from "../../../utils/sql/insert";
 import { updatePayroll } from "../../../utils/sql/update";
 import { deletePayroll } from "../../../utils/sql/delete";
@@ -21,15 +25,15 @@ export const payrollFormSchema: FormSchema<PayrollFormValues> = {
     type: "text",
     inline: true,
     required: true,
-    placeholder: "e.g., PAY-2026-12-001",
+    placeholder: "e.g., PAY-2027-01-001",
   },
   employee_id: {
-    label: "Employee ID",
-    type: "number",
+    label: "Employee (Search ID or Name)",
+    type: "search-select",
     inline: true,
-    decimal: false,
     required: true,
-    placeholder: "Enter Employee ID",
+    placeholder: "Type employee ID or name...",
+    onSearch: (q) => searchEntityOptions("employees", q),
   },
   pay_month: {
     label: "Pay Month",
@@ -239,9 +243,24 @@ export function PayrollForm({
   onSaved: () => void;
 }) {
   const isEditMode = Boolean(initialData?.payroll_id);
+  const [employeeOpt, setEmployeeOpt] = useState<SelectOption[]>([]);
 
-  // Normalize SQLite integer booleans (0 / 1) to strict boolean for payment_done
+  useEffect(() => {
+    resolveEntityOption("employees", initialData?.employee_id).then(
+      setEmployeeOpt,
+    );
+  }, [initialData?.employee_id]);
+
+  // Normalize SQLite integer booleans (0 / 1) & merge resolved employee label
   const schema = useMemo(() => {
+    const baseWithOpt: FormSchema<PayrollFormValues> = {
+      ...payrollFormSchema,
+      employee_id: {
+        ...payrollFormSchema.employee_id!,
+        options: employeeOpt,
+      },
+    };
+
     const normalizedInitial = initialData
       ? {
           ...initialData,
@@ -249,12 +268,12 @@ export function PayrollForm({
         }
       : null;
 
-    return withInitialValues(payrollFormSchema, normalizedInitial);
-  }, [initialData]);
+    return withInitialValues(baseWithOpt, normalizedInitial);
+  }, [initialData, employeeOpt]);
 
   return (
     <DynamicForm
-      key={initialData?.payroll_id ?? "new"}
+      key={`${initialData?.payroll_id ?? "new"}-${employeeOpt.length}`}
       schema={schema}
       submitLabel={isEditMode ? "Update Payroll" : "Save Payroll"}
       onSubmit={async (values) => {
@@ -337,6 +356,23 @@ export function PayrollInfo({
   onEdit: () => void;
   onDeleted: () => void;
 }) {
+  const [employeeOpt, setEmployeeOpt] = useState<SelectOption[]>([]);
+
+  useEffect(() => {
+    resolveEntityOption("employees", data.employee_id).then(setEmployeeOpt);
+  }, [data.employee_id]);
+
+  const infoSchema = useMemo(
+    () => ({
+      ...payrollFormSchema,
+      employee_id: {
+        ...payrollFormSchema.employee_id!,
+        options: employeeOpt,
+      },
+    }),
+    [employeeOpt],
+  );
+
   // Normalize SQLite integer booleans (0 / 1) for clean Yes/No badge rendering
   const normalizedData = useMemo(
     () => ({
@@ -349,7 +385,7 @@ export function PayrollInfo({
   return (
     <DynamicInfo
       key={data.payroll_id}
-      schema={payrollFormSchema}
+      schema={infoSchema}
       data={normalizedData}
       onEdit={onEdit}
       onDelete={async () => {

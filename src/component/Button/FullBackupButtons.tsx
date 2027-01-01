@@ -3,19 +3,21 @@ import {
   exportFullBackupJson,
   importFullBackupJson,
 } from "../../utils/sql/backupJson";
+import { useToast } from "../../store/ToastContext";
 
 export function FullBackupButtons({ onRestored }: { onRestored?: () => void }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const { addToast } = useToast();
 
   const handleBackup = async () => {
     setBusy(true);
     try {
-      const { filePath, totalRows } = await exportFullBackupJson();
-      alert(`Backed up ${totalRows} total records to:\n${filePath}`);
+      const { totalRows } = await exportFullBackupJson();
+      addToast(`Backed up ${totalRows} total records to: User Document folder`);
     } catch (err) {
       console.error("Backup failed:", err);
-      alert("Failed to create backup file.");
+      addToast("Failed to create backup file.");
     } finally {
       setBusy(false);
     }
@@ -28,11 +30,12 @@ export function FullBackupButtons({ onRestored }: { onRestored?: () => void }) {
     setBusy(true);
     try {
       const { totalRows, tableCount } = await importFullBackupJson(file);
-      alert(`Restored ${totalRows} records across ${tableCount} tables.`);
+      addToast(`Restored ${totalRows} records across ${tableCount} tables.`);
       onRestored?.();
+      window.location.reload();
     } catch (err: any) {
       console.error("Restore failed:", err);
-      alert(err?.message || "Failed to restore backup file.");
+      addToast("Failed to restore backup file.");
     } finally {
       setBusy(false);
       e.target.value = "";

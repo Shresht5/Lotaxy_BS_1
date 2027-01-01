@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DynamicForm } from "../../../component/Dynamic/DynamicForm";
 import { DynamicInfo } from "../../../component/Dynamic/DynamicInfo";
 import { withInitialValues } from "../../../component/WithInitialValues";
-import { FormSchema } from "../../../global/type";
+import { FormSchema, SelectOption } from "../../../global/type";
 import { Job } from "../../../global/type/sql";
+import {
+  searchEntityOptions,
+  resolveEntityOption,
+} from "../../../utils/sql/entitySearch";
 import { insertJob } from "../../../utils/sql/insert";
 import { updateJob } from "../../../utils/sql/update";
 import { deleteJob } from "../../../utils/sql/delete";
@@ -53,25 +57,25 @@ export const jobFormSchema: FormSchema<JobFormValues> = {
     ],
   },
   party_id: {
-    label: "Party / Client ID",
-    type: "number",
+    label: "Party / Client (Search ID or Name)",
+    type: "search-select",
     inline: true,
-    decimal: false,
-    placeholder: "Optional Party ID",
+    placeholder: "Type party ID or name...",
+    onSearch: (q) => searchEntityOptions("parties", q),
   },
   product_id: {
-    label: "Product ID",
-    type: "number",
+    label: "Product (Search ID, Name or SKU)",
+    type: "search-select",
     inline: true,
-    decimal: false,
-    placeholder: "Optional Product ID",
+    placeholder: "Type product ID, name, or SKU...",
+    onSearch: (q) => searchEntityOptions("products", q),
   },
   assigned_manager_id: {
-    label: "Assigned Manager ID",
-    type: "number",
+    label: "Assigned Manager (Search ID or Name)",
+    type: "search-select",
     inline: true,
-    decimal: false,
-    placeholder: "Employee ID of manager",
+    placeholder: "Type employee ID or name...",
+    onSearch: (q) => searchEntityOptions("employees", q),
   },
   done_percent: {
     label: "Completion (%)",
@@ -154,15 +158,42 @@ export function JobForm({
   onSaved: () => void;
 }) {
   const isEditMode = Boolean(initialData?.job_id);
+  const [partyOpt, setPartyOpt] = useState<SelectOption[]>([]);
+  const [productOpt, setProductOpt] = useState<SelectOption[]>([]);
+  const [managerOpt, setManagerOpt] = useState<SelectOption[]>([]);
 
-  const schema = useMemo(
-    () => withInitialValues(jobFormSchema, initialData),
-    [initialData],
-  );
+  useEffect(() => {
+    resolveEntityOption("parties", initialData?.party_id).then(setPartyOpt);
+    resolveEntityOption("products", initialData?.product_id).then(
+      setProductOpt,
+    );
+    resolveEntityOption("employees", initialData?.assigned_manager_id).then(
+      setManagerOpt,
+    );
+  }, [
+    initialData?.party_id,
+    initialData?.product_id,
+    initialData?.assigned_manager_id,
+  ]);
+
+  const schema = useMemo(() => {
+    const baseWithOpts: FormSchema<JobFormValues> = {
+      ...jobFormSchema,
+      party_id: { ...jobFormSchema.party_id!, options: partyOpt },
+      product_id: { ...jobFormSchema.product_id!, options: productOpt },
+      assigned_manager_id: {
+        ...jobFormSchema.assigned_manager_id!,
+        options: managerOpt,
+      },
+    };
+    return withInitialValues(baseWithOpts, initialData);
+  }, [initialData, partyOpt, productOpt, managerOpt]);
+
+  const resolvedKey = `${initialData?.job_id ?? "new"}-${partyOpt.length}-${productOpt.length}-${managerOpt.length}`;
 
   return (
     <DynamicForm
-      key={initialData?.job_id ?? "new"}
+      key={resolvedKey}
       schema={schema}
       submitLabel={isEditMode ? "Update Job" : "Create Job"}
       onSubmit={async (values) => {
@@ -204,10 +235,35 @@ export function JobInfo({
   onEdit: () => void;
   onDeleted: () => void;
 }) {
+  const [partyOpt, setPartyOpt] = useState<SelectOption[]>([]);
+  const [productOpt, setProductOpt] = useState<SelectOption[]>([]);
+  const [managerOpt, setManagerOpt] = useState<SelectOption[]>([]);
+
+  useEffect(() => {
+    resolveEntityOption("parties", data.party_id).then(setPartyOpt);
+    resolveEntityOption("products", data.product_id).then(setProductOpt);
+    resolveEntityOption("employees", data.assigned_manager_id).then(
+      setManagerOpt,
+    );
+  }, [data.party_id, data.product_id, data.assigned_manager_id]);
+
+  const infoSchema = useMemo(
+    () => ({
+      ...jobFormSchema,
+      party_id: { ...jobFormSchema.party_id!, options: partyOpt },
+      product_id: { ...jobFormSchema.product_id!, options: productOpt },
+      assigned_manager_id: {
+        ...jobFormSchema.assigned_manager_id!,
+        options: managerOpt,
+      },
+    }),
+    [partyOpt, productOpt, managerOpt],
+  );
+
   return (
     <DynamicInfo
       key={data.job_id}
-      schema={jobFormSchema}
+      schema={infoSchema}
       data={data}
       onEdit={onEdit}
       onDelete={async () => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Payment } from "../../global/type/sql";
 import { searchTable } from "../../utils/sql/select";
 import { usePopup } from "../../store/PopupContext";
-import { ScreenHeader } from "../../component/ScreenHeader";
+import { ScreenHeader } from "../../component/Screen/ScreenHeader";
 import { PaymentForm, PaymentInfo } from "../tabs/forms/PaymentForm";
 import { PaginationFooter } from "../../component/PaginationFooter";
 

@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DynamicForm } from "../../../component/Dynamic/DynamicForm";
 import { DynamicInfo } from "../../../component/Dynamic/DynamicInfo";
 import { withInitialValues } from "../../../component/WithInitialValues";
-import { FormSchema } from "../../../global/type";
+import { FormSchema, SelectOption } from "../../../global/type";
 import { StockLedger } from "../../../global/type/sql";
+import {
+  searchEntityOptions,
+  resolveEntityOption,
+} from "../../../utils/sql/entitySearch";
 import { insertStockLedger } from "../../../utils/sql/insert";
 import { updateStockLedger } from "../../../utils/sql/update";
 import { deleteStockLedger } from "../../../utils/sql/delete";
@@ -49,11 +53,11 @@ export const stockLedgerFormSchema: FormSchema<StockLedgerFormValues> = {
     ],
   },
   product_id: {
-    label: "Product ID",
-    type: "number",
+    label: "Product (Search ID, Name or SKU)",
+    type: "search-select",
     inline: true,
-    decimal: false,
-    placeholder: "Enter Product ID",
+    placeholder: "Type product ID, name, or SKU...",
+    onSearch: (q) => searchEntityOptions("products", q),
   },
   quantity: {
     label: "Quantity",
@@ -78,11 +82,11 @@ export const stockLedgerFormSchema: FormSchema<StockLedgerFormValues> = {
     placeholder: "e.g., Main Godown, Store A",
   },
   party_id: {
-    label: "Party ID (Supplier / Customer)",
-    type: "number",
+    label: "Party (Search ID or Name)",
+    type: "search-select",
     inline: true,
-    decimal: false,
-    placeholder: "Optional Party ID",
+    placeholder: "Type supplier/customer ID or name...",
+    onSearch: (q) => searchEntityOptions("parties", q),
   },
   transaction_date: {
     label: "Transaction Date",
@@ -119,9 +123,24 @@ export function StockLedgerForm({
   onSaved: () => void;
 }) {
   const isEditMode = Boolean(initialData?.stockledger_id);
+  const [productOpt, setProductOpt] = useState<SelectOption[]>([]);
+  const [partyOpt, setPartyOpt] = useState<SelectOption[]>([]);
 
-  // Normalize transaction_date to YYYY-MM-DD in case SQLite stored a full timestamp
+  useEffect(() => {
+    resolveEntityOption("products", initialData?.product_id).then(
+      setProductOpt,
+    );
+    resolveEntityOption("parties", initialData?.party_id).then(setPartyOpt);
+  }, [initialData?.product_id, initialData?.party_id]);
+
+  // Normalize transaction_date to YYYY-MM-DD and merge resolved entity labels
   const schema = useMemo(() => {
+    const baseWithOpts: FormSchema<StockLedgerFormValues> = {
+      ...stockLedgerFormSchema,
+      product_id: { ...stockLedgerFormSchema.product_id!, options: productOpt },
+      party_id: { ...stockLedgerFormSchema.party_id!, options: partyOpt },
+    };
+
     const normalizedInitial = initialData
       ? {
           ...initialData,
@@ -130,12 +149,14 @@ export function StockLedgerForm({
         }
       : null;
 
-    return withInitialValues(stockLedgerFormSchema, normalizedInitial);
-  }, [initialData]);
+    return withInitialValues(baseWithOpts, normalizedInitial);
+  }, [initialData, productOpt, partyOpt]);
+
+  const resolvedKey = `${initialData?.stockledger_id ?? "new"}-${productOpt.length}-${partyOpt.length}`;
 
   return (
     <DynamicForm
-      key={initialData?.stockledger_id ?? "new"}
+      key={resolvedKey}
       schema={schema}
       submitLabel={isEditMode ? "Update Stock Entry" : "Record Stock Movement"}
       onSubmit={async (values) => {
@@ -168,6 +189,23 @@ export function StockLedgerInfo({
   onEdit: () => void;
   onDeleted: () => void;
 }) {
+  const [productOpt, setProductOpt] = useState<SelectOption[]>([]);
+  const [partyOpt, setPartyOpt] = useState<SelectOption[]>([]);
+
+  useEffect(() => {
+    resolveEntityOption("products", data.product_id).then(setProductOpt);
+    resolveEntityOption("parties", data.party_id).then(setPartyOpt);
+  }, [data.product_id, data.party_id]);
+
+  const infoSchema = useMemo(
+    () => ({
+      ...stockLedgerFormSchema,
+      product_id: { ...stockLedgerFormSchema.product_id!, options: productOpt },
+      party_id: { ...stockLedgerFormSchema.party_id!, options: partyOpt },
+    }),
+    [productOpt, partyOpt],
+  );
+
   const normalizedData = useMemo(
     () => ({
       ...data,
@@ -180,7 +218,7 @@ export function StockLedgerInfo({
   return (
     <DynamicInfo
       key={data.stockledger_id}
-      schema={stockLedgerFormSchema}
+      schema={infoSchema}
       data={normalizedData}
       onEdit={onEdit}
       onDelete={async () => {
