@@ -1,4 +1,5 @@
 import "./App.css";
+import { ContextMenu } from "./component/Bar/ContextMenu";
 import { Titlebar } from "./component/Bar/TitleMain";
 import { Screens } from "./component/Screen/Screens";
 import { Store } from "./store/store";
@@ -12,6 +13,7 @@ function App() {
           <Screens />
         </Store>
       </div>
+      <ContextMenu />
     </div>
   );
 }

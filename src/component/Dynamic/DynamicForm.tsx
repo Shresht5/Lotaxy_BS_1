@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FormSchema, FieldConfig } from "../../global/type";
 import { SearchSelectInput } from "./SearchSelectInput";
 
 interface DynamicFormProps<T extends Record<string, any>> {
   schema: FormSchema<T>;
   initialValues?: Partial<T>;
+  externalValues?: Partial<T>;
   onSubmit: (data: T) => Promise<void> | void;
   submitLabel?: string;
   extraContent?: React.ReactNode; // Optional slot for custom JSON builders (e.g., billing units)
@@ -13,6 +14,7 @@ interface DynamicFormProps<T extends Record<string, any>> {
 export function DynamicForm<T extends Record<string, any>>({
   schema,
   initialValues = {},
+  externalValues,
   onSubmit,
   submitLabel = "Save",
   extraContent,
@@ -33,6 +35,11 @@ export function DynamicForm<T extends Record<string, any>>({
     }
     return defaults;
   });
+
+  useEffect(() => {
+    if (!externalValues) return;
+    setFormData((prev) => ({ ...prev, ...externalValues }));
+  }, [externalValues]);
 
   const [loading, setLoading] = useState(false);
 
@@ -69,7 +76,13 @@ export function DynamicForm<T extends Record<string, any>>({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         {Object.entries(schema).map(([key, config]) => {
           if (!config) return null;
-
+          if ((config as any).render) {
+            return (
+              <div key={key} className="md:col-span-12">
+                {(config as any).render()}
+              </div>
+            );
+          }
           // Textarea or inline: false automatically spans full width (12 cols)
           const isFullWidth =
             config.type === "textarea" || config.inline === false;

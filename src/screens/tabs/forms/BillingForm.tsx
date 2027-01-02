@@ -1,12 +1,24 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DynamicForm } from "../../../component/Dynamic/DynamicForm";
 import { DynamicInfo } from "../../../component/Dynamic/DynamicInfo";
+import {
+  BillingLineItem,
+  BillingLineItemsEditor,
+  calcBillingTotals,
+  createEmptyLineItem,
+  parseBillingUnits,
+} from "../../../component/Dynamic/BillingLineItemsEditor";
 import { withInitialValues } from "../../../component/WithInitialValues";
-import { FormSchema } from "../../../global/type";
+import { FormSchema, SelectOption } from "../../../global/type";
 import { Billing } from "../../../global/type/sql";
+import {
+  searchEntityOptions,
+  resolveEntityOption,
+} from "../../../utils/sql/entitySearch";
 import { insertBilling } from "../../../utils/sql/insert";
 import { updateBilling } from "../../../utils/sql/update";
 import { deleteBilling } from "../../../utils/sql/delete";
+import { BillingPdfButton } from "../../../component/Button/BillingPdfButton";
 
 type BillingFormValues = Omit<
   Billing,
@@ -77,11 +89,11 @@ export const billingFormSchema: FormSchema<BillingFormValues> = {
     placeholder: "e.g., PO-9876",
   },
   parent_document_id: {
-    label: "Parent Document ID",
-    type: "number",
+    label: "Parent Document (Search ID, Number or Party)",
+    type: "search-select",
     inline: true,
-    decimal: false,
-    placeholder: "Linked PI / Invoice ID (optional)",
+    placeholder: "Type PI / Invoice ID, number, or party...",
+    onSearch: (q) => searchEntityOptions("billings", q),
   },
   status: {
     label: "Status",
@@ -97,6 +109,15 @@ export const billingFormSchema: FormSchema<BillingFormValues> = {
       { label: "Overdue", value: "Overdue" },
       { label: "Cancelled", value: "Cancelled" },
     ],
+  },
+  units: {
+    label: "Line Items (JSON)",
+    type: "textarea",
+    inline: false,
+    rows: 3,
+    defaultValue: "",
+    placeholder:
+      '[{"code": "919399","description":"UIUX design of 5 pages", "qty": 5, "rate": 1000, "tax": 18, "discount":200,"amount":4800}]',
   },
   subtotal: {
     label: "Subtotal",
@@ -138,15 +159,6 @@ export const billingFormSchema: FormSchema<BillingFormValues> = {
     required: true,
     defaultValue: 0,
   },
-  units: {
-    label: "Line Items (JSON)",
-    type: "textarea",
-    inline: false,
-    rows: 3,
-    defaultValue: "",
-    placeholder:
-      '[{"code": "919399","discription":"UIUX design of 5 pages", "qty": 1, "rate": 1000, "tax": 18, "discount":200,:"amount":800}]',
-  },
   notes: {
     label: "Notes",
     type: "textarea",
@@ -163,9 +175,6 @@ export const billingFormSchema: FormSchema<BillingFormValues> = {
   },
 };
 
-// Exclude raw JSON string field from DynamicInfo grid so it renders cleanly as a table below
-const { units: _ignoredUnits, ...billingInfoSchema } = billingFormSchema;
-
 export function BillingForm({
   initialData,
   onSaved,
@@ -174,39 +183,115 @@ export function BillingForm({
   onSaved: () => void;
 }) {
   const isEditMode = Boolean(initialData?.document_id);
+  const [parentDocOpt, setParentDocOpt] = useState<SelectOption[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const schema = useMemo(
-    () => withInitialValues(billingFormSchema, initialData),
-    [initialData],
+  const [lineItems, setLineItems] = useState<BillingLineItem[]>(() => {
+    const parsed = parseBillingUnits(initialData?.units);
+    return parsed.length > 0 ? parsed : [createEmptyLineItem()];
+  });
+
+  useEffect(() => {
+    resolveEntityOption("billings", initialData?.parent_document_id).then(
+      setParentDocOpt,
+    );
+  }, [initialData?.parent_document_id]);
+
+  const computedTotals = useMemo(
+    () => calcBillingTotals(lineItems),
+    [lineItems],
   );
 
-  return (
-    <DynamicForm
-      key={initialData?.document_id ?? "new"}
-      schema={schema}
-      submitLabel={isEditMode ? "Update Document" : "Save Document"}
-      onSubmit={async (values) => {
-        const payload: BillingFormValues = {
-          ...values,
-          parent_document_id: values.parent_document_id
-            ? Number(values.parent_document_id)
-            : null,
-          units: values.units?.trim() || "[]",
-          subtotal: Number(values.subtotal ?? 0),
-          discount_amount: Number(values.discount_amount ?? 0),
-          tax_amount: Number(values.tax_amount ?? 0),
-          grand_total: Number(values.grand_total ?? 0),
-          amount_paid: Number(values.amount_paid ?? 0),
-        };
+  const schema = useMemo<FormSchema<BillingFormValues>>(() => {
+    const baseWithOpts: FormSchema<BillingFormValues> = {
+      ...billingFormSchema,
+      parent_document_id: {
+        ...billingFormSchema.parent_document_id!,
+        options: parentDocOpt,
+      },
+    };
 
-        if (isEditMode && initialData) {
-          await updateBilling(initialData.document_id, payload);
-        } else {
-          await insertBilling(payload);
+    const normalizedInitial = initialData
+      ? {
+          ...initialData,
+          document_date:
+            initialData.document_date?.split("T")[0]?.split(" ")[0] ?? "",
+          due_date: initialData.due_date?.split("T")[0]?.split(" ")[0] ?? "",
         }
-        onSaved();
-      }}
-    />
+      : null;
+
+    const base = withInitialValues(baseWithOpts, normalizedInitial);
+
+    return {
+      ...base,
+      units: {
+        ...billingFormSchema.units!,
+        ...base.units,
+        render: () => (
+          <BillingLineItemsEditor items={lineItems} onChange={setLineItems} />
+        ),
+      } as FormSchema<BillingFormValues>["units"],
+    };
+  }, [initialData, parentDocOpt, lineItems]);
+
+  const resolvedKey = `${initialData?.document_id ?? "new"}-${parentDocOpt.length}`;
+
+  return (
+    <div className="space-y-3">
+      {submitError && (
+        <div className="rounded-md border border-[var(--colour-red)] bg-[var(--colour-red)]/10 px-3 py-2 text-sm text-[var(--colour-red)]">
+          {submitError}
+        </div>
+      )}
+
+      <DynamicForm<BillingFormValues>
+        key={resolvedKey}
+        schema={schema}
+        externalValues={computedTotals}
+        submitLabel={isEditMode ? "Update Document" : "Save Document"}
+        onSubmit={async (values) => {
+          setSubmitError(null);
+          const validItems = lineItems.filter(
+            (item) => item.description.trim() !== "" || item.amount > 0,
+          );
+
+          const payload: BillingFormValues = {
+            ...values,
+            document_number: values.document_number.trim(),
+            parent_document_id: values.parent_document_id
+              ? Number(values.parent_document_id)
+              : null,
+            due_date: values.due_date?.trim() || null,
+            units: JSON.stringify(validItems),
+            subtotal: Number(values.subtotal ?? 0),
+            discount_amount: Number(values.discount_amount ?? 0),
+            tax_amount: Number(values.tax_amount ?? 0),
+            grand_total: Number(values.grand_total ?? 0),
+            amount_paid: Number(values.amount_paid ?? 0),
+          };
+
+          try {
+            if (isEditMode && initialData) {
+              await updateBilling(initialData.document_id, payload);
+            } else {
+              await insertBilling(payload);
+            }
+            onSaved();
+          } catch (err: any) {
+            const msg = String(err?.message ?? err);
+            if (
+              msg.includes("UNIQUE constraint failed: billings.document_number")
+            ) {
+              setSubmitError(
+                `Document number "${payload.document_number}" already exists. Please use a unique number.`,
+              );
+            } else {
+              setSubmitError(msg);
+            }
+          }
+        }}
+      />
+    </div>
   );
 }
 
@@ -219,21 +304,44 @@ export function BillingInfo({
   onEdit: () => void;
   onDeleted: () => void;
 }) {
-  const parsedUnits = useMemo(() => {
-    if (!data.units) return [];
-    try {
-      const parsed = JSON.parse(data.units);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, [data.units]);
+  const [parentDocOpt, setParentDocOpt] = useState<SelectOption[]>([]);
+
+  useEffect(() => {
+    resolveEntityOption("billings", data.parent_document_id).then(
+      setParentDocOpt,
+    );
+  }, [data.parent_document_id]);
+
+  const parsedUnits = useMemo(
+    () => parseBillingUnits(data.units),
+    [data.units],
+  );
+
+  const infoSchema = useMemo(() => {
+    const { units: _ignoredUnits, ...rest } = billingFormSchema;
+    return {
+      ...rest,
+      parent_document_id: {
+        ...billingFormSchema.parent_document_id!,
+        options: parentDocOpt,
+      },
+    };
+  }, [parentDocOpt]);
+
+  const normalizedData = useMemo(
+    () => ({
+      ...data,
+      document_date: data.document_date?.split("T")[0]?.split(" ")[0] ?? "",
+      due_date: data.due_date?.split("T")[0]?.split(" ")[0] ?? "",
+    }),
+    [data],
+  );
 
   return (
     <DynamicInfo
       key={data.document_id}
-      schema={billingInfoSchema}
-      data={data}
+      schema={infoSchema}
+      data={normalizedData}
       onEdit={onEdit}
       onDelete={async () => {
         await deleteBilling(data.document_id);
@@ -241,38 +349,54 @@ export function BillingInfo({
       }}
       extraContent={
         <div className="space-y-2">
-          <span className="text-xs font-medium text-gray-500">Line Items</span>
+          <span className="text-[length:var(--t-3)] font-medium text-[var(--colour-front-2)]">
+            Line Items
+          </span>
           {parsedUnits.length === 0 ? (
-            <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-400">
+            <div className="rounded-md border border-[var(--colour-back-2)] bg-[var(--colour-back-1)] px-3 py-2 text-sm text-[var(--colour-front-2)]">
               No line items added
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-md border border-gray-200">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50 text-left text-xs font-medium uppercase text-gray-500">
+            <div className="overflow-x-auto rounded-md border border-[var(--colour-back-2)]">
+              <table className="min-w-full divide-y divide-[var(--colour-back-2)] text-sm">
+                <thead className="bg-[var(--colour-back-2)]/40 text-left text-[length:var(--t-3)] font-medium uppercase text-[var(--colour-front-2)]">
                   <tr>
                     <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">Item</th>
+                    <th className="px-3 py-2">Code</th>
+                    <th className="px-3 py-2">Description</th>
                     <th className="px-3 py-2 text-right">Qty</th>
                     <th className="px-3 py-2 text-right">Rate</th>
+                    <th className="px-3 py-2 text-right">Discount</th>
                     <th className="px-3 py-2 text-right">Tax %</th>
+                    <th className="px-3 py-2 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
-                  {parsedUnits.map((item: Record<string, any>, idx: number) => (
+                <tbody className="divide-y divide-[var(--colour-back-2)] bg-[var(--colour-back-1)]">
+                  {parsedUnits.map((item, idx) => (
                     <tr key={idx}>
-                      <td className="px-3 py-2 text-gray-500">{idx + 1}</td>
-                      <td className="px-3 py-2 font-medium text-gray-900">
-                        {item.name ?? item.product_name ?? JSON.stringify(item)}
+                      <td className="px-3 py-2 text-[var(--colour-front-2)]">
+                        {idx + 1}
                       </td>
-                      <td className="px-3 py-2 text-right text-gray-700">
-                        {item.qty ?? item.quantity ?? "—"}
+                      <td className="px-3 py-2 text-[var(--colour-front-2)]">
+                        {item.code || "—"}
                       </td>
-                      <td className="px-3 py-2 text-right text-gray-700">
-                        {item.rate ?? item.price ?? "—"}
+                      <td className="px-3 py-2 font-medium text-[var(--colour-front-1)]">
+                        {item.description || "—"}
                       </td>
-                      <td className="px-3 py-2 text-right text-gray-700">
-                        {item.tax ?? item.tax_rate ?? "—"}
+                      <td className="px-3 py-2 text-right text-[var(--colour-front-1)]">
+                        {item.qty}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[var(--colour-front-1)]">
+                        {item.rate.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[var(--colour-front-1)]">
+                        {item.discount.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[var(--colour-front-1)]">
+                        {item.tax}%
+                      </td>
+                      <td className="px-3 py-2 text-right font-medium text-[var(--colour-front-1)]">
+                        {item.amount.toFixed(2)}
                       </td>
                     </tr>
                   ))}
@@ -280,6 +404,7 @@ export function BillingInfo({
               </table>
             </div>
           )}
+          <BillingPdfButton data={data} />
         </div>
       }
     />

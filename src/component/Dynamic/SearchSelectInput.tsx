@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { FormSchema, FieldConfig, SelectOption } from "../../global/type";
+import { useEffect, useRef, useState } from "react";
+import { FieldConfig, SelectOption } from "../../global/type";
 
 export function SearchSelectInput({
   value,

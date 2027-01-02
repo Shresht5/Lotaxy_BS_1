@@ -8,7 +8,7 @@ interface DynamicInfoProps<T extends Record<string, any>> {
   onDelete?: () => Promise<void> | void;
   editLabel?: string;
   deleteLabel?: string;
-  extraContent?: React.ReactNode; // Optional slot for custom read-only sections (e.g., billing units table)
+  extraContent?: React.ReactNode;
 }
 
 export function DynamicInfo<T extends Record<string, any>>({

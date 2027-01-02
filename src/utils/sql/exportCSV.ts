@@ -1,4 +1,4 @@
-import { documentDir, join } from "@tauri-apps/api/path";
+import { join } from "@tauri-apps/api/path";
 import { mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
 import { getDb } from "./db";
 import { getLotaxyDir } from "../createDocumnetfolder";
